@@ -22,6 +22,21 @@ class UserRepository {
       data: userData,
     });
   }
+
+  async findByIdWithMemberships(id) {
+  return prisma.user.findUnique({
+    where: {
+      id,
+    },
+    include: {
+      memberships: {
+        include: {
+          organization: true,
+        },
+      },
+    },
+  });
+}
 }
 
 export default new UserRepository();

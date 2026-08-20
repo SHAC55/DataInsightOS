@@ -311,6 +311,55 @@ class AuthService {
   });
 
   return tokens;
+  }
+
+  async logout(refreshToken) {
+  if (!refreshToken) {
+    return;
+  }
+
+  const tokenHash = hashToken(refreshToken);
+
+  await refreshTokenRepository.revokeByHash(tokenHash);
+  }
+
+  async logoutAll(userId) {
+  await refreshTokenRepository.revokeAllByUser(userId);
+  }
+
+  async getCurrentUser(userId) {
+  const user = await userRepository.findByIdWithMemberships(userId);
+
+  if (!user) {
+    throw new AppError(
+      "User not found",
+      404,
+      "USER_NOT_FOUND",
+    );
+  }
+
+  if (!user.isActive) {
+    throw new AppError(
+      "Your account has been deactivated",
+      403,
+      "ACCOUNT_DEACTIVATED",
+    );
+  }
+
+  return {
+    id: user.id,
+    email: user.email,
+    firstName: user.firstName,
+    lastName: user.lastName,
+
+    organizations: user.memberships.map((membership) => ({
+      id: membership.organization.id,
+      name: membership.organization.name,
+      slug: membership.organization.slug,
+      role: membership.role,
+      membershipId: membership.id,
+    })),
+  };
 }
 }
 
